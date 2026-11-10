@@ -1,0 +1,14 @@
+module Rewrite where
+
+pow2: [3] -> [8] -> [8]
+pow2 i x = (2 ^^ i) * x
+
+leftShift: [3] -> [8] -> [8]
+leftShift i x = x << i
+
+/**
+ * ```
+ * :exhaust EQ
+ * ```
+ */
+property EQ i = pow2 i === leftShift i

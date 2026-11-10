@@ -1,0 +1,77 @@
+import "Rewrite.cry" as Specification;
+enable_experimental;
+
+// We can use SAW to establish the equivalence of two terms in the
+// way we've become familiar with in the class.
+ShiftTheorem <- prove_print rme {{ Specification::EQ }};
+
+// for giggles, let's leverage this proof to "manually" show
+// equivalence. I put "manually" in "scare quotes" because the
+// RME tactic has already discharged the proof, so this isn't that
+// interesting.
+
+let proofScript = do {
+    // Let's inspect the goal.
+    // Here we will see something like:
+    // (_x : Vec 3 Bool)
+    //  -> (_x1 : Vec 8 Bool)
+    //  -> EqTrue (EQ _x _x1)
+    //
+    // We can read this as:
+    //
+    // For all _x that are 3 bit numbers,
+    // and for all _x1 that are 8 bit numbers,
+    // we are trying to prove that the property
+    // EQ _x _x1 is true.
+    print_goal;
+
+    // Next, I unfold the goal, exposing its internal definitions.
+    // I instruct SAW to leave the "leftShift" and "pow2" folded.
+    //
+    // (_x : Vec 3 Bool)
+    //  -> (_x1 : Vec 8 Bool)
+    //  -> EqTrue (bvEq 8 (pow2 _x _x1) (leftShift _x _x1))
+    //
+    // This reads something like:
+    //
+    // I want to show that it always true that pow2 _x _x1 is equal
+    // to leftShift _x _x1.
+
+    goal_eval_unint ["leftShift", "pow2"];
+    print_goal;
+
+    // I have a theorem that says the property is true already,
+    // so this whole thing is a little ridiculous...but I can apply
+    // that theorem now to establish the equality.
+    //
+    // (_x : Vec 3 Bool)
+    //  -> (_x1 : Vec 8 Bool)
+    //  -> let { x@1 = leftShift _x _x1
+    //        }
+    // in EqTrue (bvEq 8 x@1 x@1)
+    //
+    // Notice that the pow2 term as been rewritten,
+    // and the bvEq 8 term now has x@1 in both positions.
+
+    simplify (addsimp ShiftTheorem empty_ss);
+    print_goal;
+
+    // Now, I let SAW evaluate the goal, this time unfolding
+    // all terms.
+    //
+    // Vec 3 Bool
+    // -> Vec 8 Bool
+    // -> EqTrue True
+    //
+    goal_eval;
+    print_goal;
+
+    // This last goal says the property EQ is
+    // EqTrue True...trivial is a tactic that resolves
+    // goals of this form.
+    trivial;
+};
+
+print "trivial rewriting proof...";
+prove_print proofScript {{ Specification::EQ }};
+print "ta da!";

@@ -1,0 +1,219 @@
+/**
+ * SAW demo for CTR mode.
+ */
+
+include "Speck.saw";
+
+import "SpeckCTR.cry" as CryCtr;
+
+/**
+ * Here is an extremely common helper:
+ *
+ * This takes a type and value argument.
+ * 1. Allocate space for a type.
+ * 2. Assert that the allocation "holds" the value.
+ * 3. Return the pointer to the allocation.
+ */
+let alloc_init ty v = do {
+    p <- llvm_alloc ty;
+    llvm_points_to p v;
+    return p;
+};
+
+/**
+ * Here is the counter update.
+ */
+let update_counter_setup = do {
+    // here is a 128-bit counter.
+    counter <- llvm_fresh_var "counter" (llvm_int 128);
+    // as a "big endian" array of 64s...
+    let counter64 = {{ split `{2} counter }};
+    // get a pointer to that thing...
+    counterPtr <- alloc_init (llvm_array 2 (llvm_int 64)) (llvm_term counter64);
+
+    // execute the function.
+    llvm_execute_func [counterPtr];
+
+    // assert that the new state of the counter
+    // is equivalent to the Cryptol specification.
+
+    let spec = {{ split `{2} (CryCtr::updateCtr counter) }};
+
+    llvm_points_to counterPtr (llvm_term spec);
+};
+
+// Prove that:
+//
+// The function "update_counter" in the "Merged" bitcode
+// is equivalent to the Cryptol specification modulo some
+// memory wrangling and validity preconditions.
+
+update_counter_theorem0 <- time(llvm_verify Merged "update_counter" [] true update_counter_setup z3);
+
+/**
+ * Let's show that one round of counter mode updates the counter correctly.
+ */
+let ctr_one_setup = do {
+
+    // here is a 128-bit counter.
+    counter <- llvm_fresh_var "counter" (llvm_int 128);
+    // as a "big endian" array of 64s...
+    let counter64 = {{ split `{2} counter }};
+
+    // here is a 256 bit key
+    key <- llvm_fresh_var "key" (llvm_int 256);
+    // as a "big endian" array of 64s...
+    let key64 = {{ split `{4} key }};
+
+    // here is a 128 bit plaintext, as 64s, and a pointer.
+    plaintext <- llvm_fresh_var "plaintext" (llvm_int 128);
+    let plaintext64 = {{ split `{2} plaintext }};
+    plaintextPtr <- alloc_init (llvm_array 2 (llvm_int 64)) (llvm_term plaintext64);
+
+    // here's something new! a pointer to a struct.
+    structPtr <- alloc_init (llvm_alias "struct.Ctr") (llvm_struct_value [llvm_term key64, llvm_term counter64]);
+
+    llvm_execute_func [structPtr, plaintextPtr];
+
+    // the key is unchanged.
+    let key64' = key64;
+
+    // the counter has been updated.
+    let counter' = {{ CryCtr::updateCtr counter }};
+    let counter64' = {{ split `{2} counter' }};
+
+    // the new struct has these updated values.
+
+    let struct' = llvm_struct_value [llvm_term key64', llvm_term counter64'];
+
+    llvm_points_to structPtr struct';
+
+    // The plaintext has actually been encrypted.
+    let spec = {{ split `{2} ((CryCtr::CTREncrypt key counter [plaintext]) @ 0) }};
+    llvm_points_to plaintextPtr (llvm_term spec);
+};
+
+print "One round of counter mode from an arbitrary start point.";
+
+encrypt_one_theorem <- time(llvm_verify Merged "encryptCTROne" [encryptR_theorem] true ctr_one_setup (unint_z3 ["encrypt"]));
+
+let ctr_many_setup n = do {
+    // We can't do arithmetic on SAW `Int`
+    //
+    // The counter mode implementation assumes that
+    // there are only full blocks. Process only the
+    // "full" number of blocks...
+    let nblocks = {| n / 2 |};
+
+    // Hmm...why didn't I do this?
+    // llvm_precond {{ n % 2 == 0 }};
+
+    // Get an array of `n` 64-bit "half-blocks"
+    (blocks, blockPtr) <- freshPtrTo (llvm_array n (llvm_int 64)) "plaintexts";
+
+    // Get a key
+    key <- llvm_fresh_var "key" (llvm_array 4 (llvm_int 64));
+
+    // Get a counter.
+    counter <- llvm_fresh_var "counter" (llvm_array 2 (llvm_int 64));
+
+    // The key and counter should be packaged into a struct.
+    structPtr <- alloc_init (llvm_alias "struct.Ctr") (llvm_struct_value [llvm_term key, llvm_term counter]);
+
+    // Set the number of blocks.
+    let nblocks_llvm = llvm_term {{ `nblocks : [32] }};
+
+    llvm_execute_func[structPtr, nblocks_llvm, blockPtr];
+
+    // Now, let's check against specification.
+
+    // The struct should have the same key and an updated counter.
+    // We should have processed the calculated number of blocks.
+
+    let key' = {{ key }};
+    let counter' = {{ split `{2} (join counter + `(nblocks)) }};
+    let struct' = llvm_struct_value [llvm_term key', llvm_term counter'];
+
+    // The plaintext should be transformed into the ciphertext.
+
+    // Format the blocks as 128-bit blocks for Cryptol.
+    let cblocks = {{ take `{(nblocks) * 2} blocks }}; // every full block
+    let cblocks' = {{ groupBy `{2} cblocks }}; // in groups of two
+    let cblocks'' = {{ map join cblocks' }}; // as 128-bit values
+
+    // Format the key for Cryptol
+    let ckey = {{ join key }};
+
+    // Format the initial counter for Cryptol.
+    let cry_counter = {{ join counter }};
+
+    // Run the Cryptol specification.
+    // This is a bunch of 128-bit blocks.
+    // We split and join again to rejigger into 64s.
+
+    let expected_encryption = {{ CryCtr::CTREncrypt ckey cry_counter cblocks'' }};
+    let expected_encryption' = llvm_term {{ join (map (split `{2}) expected_encryption) }};
+
+    llvm_points_to structPtr struct';
+    llvm_points_to blockPtr expected_encryption';
+
+};
+
+print "Bounded verification of Speck counter mode.";
+
+let BoundedVerif n = llvm_verify Merged "encryptCTR" [encryptR_theorem] true (ctr_many_setup n) (unint_z3 ["encrypt"]);
+
+print "24 blocks";
+CTRVerif24 <- time(BoundedVerif 24);
+
+print "36 blocks";
+CTRVerif36 <- time(BoundedVerif 36);
+
+
+
+
+/**
+ * Now let's consider running the counter updater "n times"
+ * with "any" starting block.
+ *
+ * Why isn't this good enough to get the security property uniqueBlock'?
+ */
+let uniqueBlockN n = {{ \b -> CryCtr::uniqueBlock `{n} b }};
+
+/**
+ * Z3 crushes the `allDifferent` proof on the block sequence
+ * for small `n` and a fixed initial value, but this won't
+ * scale for large inputs (e.g., millions of bits).
+ */
+print "0 Blocks";
+time (prove_print z3 (uniqueBlockN 0 ));
+print "1 Block";
+time (prove_print z3 (uniqueBlockN 1 ));
+print "8 Blocks";
+time (prove_print z3 (uniqueBlockN 8 ));
+print "16 Blocks";
+time (prove_print z3 (uniqueBlockN 16 ));
+print "32 Blocks";
+time (prove_print z3 (uniqueBlockN 32 ));
+print "64 Blocks";
+time (prove_print z3 (uniqueBlockN 64 ));
+print "128 Blocks";
+time (prove_print z3 (uniqueBlockN 128 ));
+print "256 Blocks";
+time (prove_print z3 (uniqueBlockN 256 ));
+
+/**
+ * I can't just simply uninterpret my way out of this...
+ * We'll need a different strategy.
+ */
+let uniqueBlockN' n = {{ \k b -> CryCtr::uniqueBlock' `{n} k b }};
+
+/**
+ * Z3 can't get through many Speck encryptions without assistance.
+ */
+print "0 Encrypted Blocks";
+time (prove_print z3 (uniqueBlockN' 0 ));
+print "1 Encrypted Block";
+time (prove_print z3 (uniqueBlockN' 1 ));
+//print "8 Encrypted Blocks will take way too long...";
+//time (prove_print z3 (uniqueBlockN' 8 ));

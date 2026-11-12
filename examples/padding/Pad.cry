@@ -1,0 +1,98 @@
+/**
+ * Padding a byte oriented message according to RFC 5652 Section 6.3
+ *
+ * @see https://www.rfc-editor.org/info/rfc5652/#section-6.3
+ */
+module Pad where
+
+/*
+ * We attempt to use type variables m and k consistently to describe:
+ *
+ * m: The message length.
+ * k: The block size.
+ *
+ * throughout this specification.
+ */
+
+/**
+ * Calculate the number of padding bytes for a given message length
+ * and block size in bytes.
+ *
+ * Note that RFC 5652 padded messages can be correctly recovered without
+ * an out-of-band message length being provided. This is because RFC 5652
+ * always adds at least one byte of padding; if a message length is already
+ * divisible by the block length, then an additional block of padding bytes
+ * is added.
+ */
+type PadLength m k = k - (m % k)
+
+/**
+ * Some content encryption algorithms assume that the input length
+ * is a multiple of k octets (e.g., for a 128-bit block cipher, a
+ * multiple of 16 octets). This function calculates the padding for
+ * some input according to Section 6.3 of RFC 5652.
+ */
+calculatePad:
+    {m, k}
+    (fin m, k > 1, 8 >= width (PadLength m k))
+    => [PadLength m k][8]
+calculatePad = repeat padByte
+    where
+        type numberPadBytes = PadLength m k
+        padByte = `numberPadBytes : [8]
+
+/**
+ * Actually pad the message.
+ */
+pad:
+    {m, k}
+    (fin m, k > 1, 8 >= width (PadLength m k))
+    => [m][8] -> [m + PadLength m k][8]
+pad message = message # calculatePad `{m, k}
+
+/**
+ * Unpad the message. This is a little silly, since
+ * it assumes you know how long the padding is. What
+ * we would really like is that we can _deduce_
+ * the padding length from the message. It turns out,
+ * we can.
+ */
+unpadIdealized:
+    {m, k}
+    (fin m, k > 1, 8 >= width (PadLength m k))
+    => [m + PadLength m k][8] -> [m][8]
+unpadIdealized paddedMessage = take paddedMessage
+
+/**
+ * Show that the final byte of a padded message
+ * indicates how many padding bytes there are.
+ *
+ * ```
+ * :prove canDeducePadding `{0, 16}
+ * :prove canDeducePadding `{1, 16}
+ * :prove canDeducePadding `{2, 16}
+ * :prove canDeducePadding `{3, 16}
+ * :prove canDeducePadding `{4, 16}
+ * :prove canDeducePadding `{5, 16}
+ * :prove canDeducePadding `{6, 16}
+ * :prove canDeducePadding `{7, 16}
+ * :prove canDeducePadding `{8, 16}
+ * :prove canDeducePadding `{9, 16}
+ * :prove canDeducePadding `{10, 16}
+ * :prove canDeducePadding `{11, 16}
+ * :prove canDeducePadding `{12, 16}
+ * :prove canDeducePadding `{13, 16}
+ * :prove canDeducePadding `{14, 16}
+ * :prove canDeducePadding `{15, 16}
+ * :prove canDeducePadding `{16, 16}
+ * ```
+ */
+canDeducePadding:
+    {m, k}
+    (fin m, k > 1, 8 >= width (PadLength m k))
+    => [m][8] -> Bit
+canDeducePadding message = toInteger lastByte == `numberPadBytes
+    where
+        paddedMessage = pad `{m, k} message
+        lastByte = last paddedMessage
+        type numberPadBytes = PadLength m k

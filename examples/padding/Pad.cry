@@ -5,9 +5,24 @@
  */
 module Pad where
 
+/*
+ * We attempt to use type variables m and k consistently to describe:
+ *
+ * m: The message length.
+ * k: The block size.
+ *
+ * throughout this specification.
+ */
+
 /**
  * Calculate the number of padding bytes for a given message length
  * and block size in bytes.
+ *
+ * Note that RFC 5652 padded messages can be correctly recovered without
+ * an out-of-band message length being provided. This is because RFC 5652
+ * always adds at least one byte of padding; if a message length is already
+ * divisible by the block length, then an additional block of padding bytes
+ * is added.
  */
 type PadLength m k = k - (m % k)
 

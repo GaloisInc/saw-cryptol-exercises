@@ -1,0 +1,63 @@
+// Top-level functional-equivalence specifications for SIMON 32/64.
+//
+// Expected C ABI:
+//
+//   void encrypt(const uint16_t key[4], uint16_t block[2]);
+//   void decrypt(const uint16_t key[4], uint16_t block[2]);
+//
+// `block` is updated in place.  Each C uint16_t element represents the
+// corresponding Cryptol [16] word directly.  Thus, for a C array `xs`,
+// `join xs` is the Cryptol bitvector supplied to the specification.
+//
+// This file deliberately contains contracts only.  The implementation and
+// proof driver are added after review of these top-level goals.
+
+import "../cryptol-specs/Primitive/Symmetric/Cipher/Block/Simon/Instantiations/Simon32_64.cry"
+  as CrySimon32_64;
+
+let uint16_t = llvm_int 16;
+let key_alloc = llvm_array 4 uint16_t;
+let block_alloc = llvm_array 2 uint16_t;
+
+let fresh_ptr_to ty name = do {
+  x <- llvm_fresh_var name ty;
+  p <- llvm_alloc ty;
+  llvm_points_to p (llvm_term x);
+  return (x, p);
+};
+
+// Contract for:
+//   void encrypt(const uint16_t key[4], uint16_t block[2]);
+//
+// The initial key and plaintext block are arbitrary.  The function must
+// preserve `key` and replace `block` with the Cryptol encryption result.
+let encrypt_spec = do {
+  (key, key_ptr) <- fresh_ptr_to key_alloc "key";
+  (plaintext, block_ptr) <- fresh_ptr_to block_alloc "plaintext";
+
+  llvm_execute_func [key_ptr, block_ptr];
+
+  llvm_points_to key_ptr (llvm_term key);
+  llvm_points_to block_ptr
+    (llvm_term {{
+      split `{2} (CrySimon32_64::encrypt (join key) (join plaintext))
+    }});
+};
+
+// Contract for:
+//   void decrypt(const uint16_t key[4], uint16_t block[2]);
+//
+// The initial key and ciphertext block are arbitrary.  The function must
+// preserve `key` and replace `block` with the Cryptol decryption result.
+let decrypt_spec = do {
+  (key, key_ptr) <- fresh_ptr_to key_alloc "key";
+  (ciphertext, block_ptr) <- fresh_ptr_to block_alloc "ciphertext";
+
+  llvm_execute_func [key_ptr, block_ptr];
+
+  llvm_points_to key_ptr (llvm_term key);
+  llvm_points_to block_ptr
+    (llvm_term {{
+      split `{2} (CrySimon32_64::decrypt (join key) (join ciphertext))
+    }});
+};

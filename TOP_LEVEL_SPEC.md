@@ -1,7 +1,8 @@
 # SIMON 32/64 top-level specification
 
-`top_level_spec.saw` states the functional-equivalence contracts to be
-reviewed before implementation and proof work begins.
+`top_level_spec.saw` states the functional-equivalence contracts. Shared
+SAW aliases and allocation helpers are defined once in `helpers.saw` and
+reused by every specification and proof script.
 
 The intended C interface is:
 

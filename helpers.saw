@@ -1,0 +1,20 @@
+// Shared declarations for every SIMON 32/64 SAW script.
+//
+// All SAW type aliases and allocation helpers belong here.  Other scripts
+// use these names and must not redefine them.
+
+import "../cryptol-specs/Primitive/Symmetric/Cipher/Block/Simon/Instantiations/Simon32_64.cry"
+  as CrySimon32_64;
+
+let uint8_t = llvm_int 8;
+let uint16_t = llvm_int 16;
+let key_alloc = llvm_array 4 uint16_t;
+let block_alloc = llvm_array 2 uint16_t;
+let round_keys_alloc = llvm_array 32 uint16_t;
+
+let fresh_ptr_to ty name = do {
+  x <- llvm_fresh_var name ty;
+  p <- llvm_alloc ty;
+  llvm_points_to p (llvm_term x);
+  return (x, p);
+};

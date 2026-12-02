@@ -9,22 +9,9 @@
 // corresponding Cryptol [16] word directly.  Thus, for a C array `xs`,
 // `join xs` is the Cryptol bitvector supplied to the specification.
 //
-// This file deliberately contains contracts only.  The implementation and
-// proof driver are added after review of these top-level goals.
-
-import "../cryptol-specs/Primitive/Symmetric/Cipher/Block/Simon/Instantiations/Simon32_64.cry"
-  as CrySimon32_64;
-
-let uint16_t = llvm_int 16;
-let key_alloc = llvm_array 4 uint16_t;
-let block_alloc = llvm_array 2 uint16_t;
-
-let fresh_ptr_to ty name = do {
-  x <- llvm_fresh_var name ty;
-  p <- llvm_alloc ty;
-  llvm_points_to p (llvm_term x);
-  return (x, p);
-};
+// This file deliberately contains contracts only.  It is included by
+// top_level_proof.saw after helpers.saw, which supplies the Cryptol import,
+// type aliases, and fresh_ptr_to helper.
 
 // Contract for:
 //   void encrypt(const uint16_t key[4], uint16_t block[2]);

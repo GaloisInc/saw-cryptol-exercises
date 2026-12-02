@@ -45,8 +45,7 @@ let IS_Inv_spec = do {
 
 let keySchedule_spec = do {
   (key, key_ptr) <- fresh_ptr_to key_alloc "key";
-  (round_keys, round_keys_ptr) <-
-    fresh_ptr_to round_keys_alloc "round_keys";
+  round_keys_ptr <- alloc_ptr round_keys_alloc;
 
   llvm_execute_func [key_ptr, round_keys_ptr];
 

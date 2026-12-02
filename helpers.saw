@@ -12,11 +12,9 @@ let key_alloc = llvm_array 4 uint16_t;
 let block_alloc = llvm_array 2 uint16_t;
 let round_keys_alloc = llvm_array 32 uint16_t;
 
-let alloc_ptr ty = llvm_alloc ty;
-
 let fresh_ptr_to ty name = do {
   x <- llvm_fresh_var name ty;
-  p <- alloc_ptr ty;
+  p <- llvm_alloc ty;
   llvm_points_to p (llvm_term x);
   return (x, p);
 };

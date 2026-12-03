@@ -7,71 +7,12 @@ include "other_specs.saw";
 
 Simon32_64 <- llvm_load_module "simon32_64.bc";
 
-S_0_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 0 : [8] }}) {{ CrySimon32_64::S `{0} }}) z3;
-S_1_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 1 : [8] }}) {{ CrySimon32_64::S `{1} }}) z3;
-S_2_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 2 : [8] }}) {{ CrySimon32_64::S `{2} }}) z3;
-S_3_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 3 : [8] }}) {{ CrySimon32_64::S `{3} }}) z3;
-S_4_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 4 : [8] }}) {{ CrySimon32_64::S `{4} }}) z3;
-S_5_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 5 : [8] }}) {{ CrySimon32_64::S `{5} }}) z3;
-S_6_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 6 : [8] }}) {{ CrySimon32_64::S `{6} }}) z3;
-S_7_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 7 : [8] }}) {{ CrySimon32_64::S `{7} }}) z3;
-S_8_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 8 : [8] }}) {{ CrySimon32_64::S `{8} }}) z3;
-S_9_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 9 : [8] }}) {{ CrySimon32_64::S `{9} }}) z3;
-S_10_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 10 : [8] }}) {{ CrySimon32_64::S `{10} }}) z3;
-S_11_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 11 : [8] }}) {{ CrySimon32_64::S `{11} }}) z3;
-S_12_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 12 : [8] }}) {{ CrySimon32_64::S `{12} }}) z3;
-S_13_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 13 : [8] }}) {{ CrySimon32_64::S `{13} }}) z3;
-S_14_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 14 : [8] }}) {{ CrySimon32_64::S `{14} }}) z3;
-S_15_theorem <- llvm_verify Simon32_64 "S" [] true
-  (S_spec (llvm_term {{ 15 : [8] }}) {{ CrySimon32_64::S `{15} }}) z3;
+S_1_theorem <- llvm_verify Simon32_64 "S" [] true (S_spec 1) z3;
+S_2_theorem <- llvm_verify Simon32_64 "S" [] true (S_spec 2) z3;
+S_8_theorem <- llvm_verify Simon32_64 "S" [] true (S_spec 8) z3;
 
-S_Inv_0_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 0 : [8] }}) {{ CrySimon32_64::S_Inv `{0} }}) z3;
-S_Inv_1_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 1 : [8] }}) {{ CrySimon32_64::S_Inv `{1} }}) z3;
-S_Inv_2_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 2 : [8] }}) {{ CrySimon32_64::S_Inv `{2} }}) z3;
-S_Inv_3_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 3 : [8] }}) {{ CrySimon32_64::S_Inv `{3} }}) z3;
-S_Inv_4_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 4 : [8] }}) {{ CrySimon32_64::S_Inv `{4} }}) z3;
-S_Inv_5_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 5 : [8] }}) {{ CrySimon32_64::S_Inv `{5} }}) z3;
-S_Inv_6_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 6 : [8] }}) {{ CrySimon32_64::S_Inv `{6} }}) z3;
-S_Inv_7_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 7 : [8] }}) {{ CrySimon32_64::S_Inv `{7} }}) z3;
-S_Inv_8_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 8 : [8] }}) {{ CrySimon32_64::S_Inv `{8} }}) z3;
-S_Inv_9_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 9 : [8] }}) {{ CrySimon32_64::S_Inv `{9} }}) z3;
-S_Inv_10_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 10 : [8] }}) {{ CrySimon32_64::S_Inv `{10} }}) z3;
-S_Inv_11_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 11 : [8] }}) {{ CrySimon32_64::S_Inv `{11} }}) z3;
-S_Inv_12_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 12 : [8] }}) {{ CrySimon32_64::S_Inv `{12} }}) z3;
-S_Inv_13_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 13 : [8] }}) {{ CrySimon32_64::S_Inv `{13} }}) z3;
-S_Inv_14_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 14 : [8] }}) {{ CrySimon32_64::S_Inv `{14} }}) z3;
-S_Inv_15_theorem <- llvm_verify Simon32_64 "S_Inv" [] true
-  (S_Inv_spec (llvm_term {{ 15 : [8] }}) {{ CrySimon32_64::S_Inv `{15} }}) z3;
+S_Inv_1_theorem <- llvm_verify Simon32_64 "S_Inv" [] true (S_Inv_spec 1) z3;
+S_Inv_3_theorem <- llvm_verify Simon32_64 "S_Inv" [] true (S_Inv_spec 3) z3;
 
 f_theorem <- llvm_verify Simon32_64 "f"
   [S_1_theorem, S_2_theorem, S_8_theorem]

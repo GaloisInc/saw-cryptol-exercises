@@ -1,0 +1,93 @@
+import "aes_round.cry";
+m <- llvm_load_module "aes_round.bc";
+
+let byte = llvm_int 8;
+let stateType = llvm_array 16 byte;
+
+let freshState name = do {
+    state <- llvm_fresh_var name stateType;
+    ptr <- llvm_alloc stateType;
+    llvm_points_to ptr (llvm_term state);
+    return (state, ptr);
+};
+
+// Worked examples: two scalar functions that return a byte.
+let xtime_setup = do {
+    x <- llvm_fresh_var "x" byte;
+    llvm_execute_func [llvm_term x];
+    llvm_return (llvm_term {{ xtime x }});
+};
+
+let sub_byte_setup = do {
+    x <- llvm_fresh_var "x" byte;
+    llvm_execute_func [llvm_term x];
+    llvm_return (llvm_term {{ subByte x }});
+};
+
+xtime_theorem <- llvm_verify m "aes_xtime" [] true xtime_setup z3;
+sub_byte_theorem <- llvm_verify m "aes_sub_byte" [] true sub_byte_setup z3;
+
+// The remaining C functions return void and modify memory in place.
+// Replace each "return ();" placeholder with symbolic execution and
+// postconditions. Do not use llvm_return for a void function.
+let sub_bytes_setup = do {
+    (state, ptr) <- freshState "state";
+    // TODO: Execute aes_sub_bytes on ptr.
+    // TODO: Assert that ptr contains subBytes state afterward.
+    return ();
+};
+
+// TODO: Use sub_byte_theorem as an override and uninterpret upstream SBox.
+// Hint: :help unint_z3
+sub_bytes_theorem <- llvm_verify m "aes_sub_bytes" [] true sub_bytes_setup z3;
+
+let shift_rows_setup = do {
+    (state, ptr) <- freshState "state";
+    // TODO: Execute the C function and assert the Cryptol result in memory.
+    return ();
+};
+
+shift_rows_theorem <- llvm_verify m "aes_shift_rows" [] true shift_rows_setup z3;
+
+let mix_columns_setup = do {
+    (state, ptr) <- freshState "state";
+    // TODO: Execute the C function and assert the Cryptol result in memory.
+    return ();
+};
+
+// TODO: Use xtime_theorem as an override.
+// Question: Can GF28::mult also be uninterpreted when the C and upstream
+// Cryptol implementations use different but equivalent field expressions?
+mix_columns_theorem <- llvm_verify m "aes_mix_columns" [] true
+    mix_columns_setup z3;
+
+let add_round_key_setup = do {
+    (state, ptr) <- freshState "state";
+    (key, keyPtr) <- freshState "round_key";
+    // TODO: Execute the C function with both pointers.
+    // TODO: Assert the result AND that the key is unchanged.
+    return ();
+};
+
+add_round_key_theorem <- llvm_verify m "aes_add_round_key" [] true
+    add_round_key_setup z3;
+
+let round_setup = do {
+    (state, ptr) <- freshState "state";
+    (key, keyPtr) <- freshState "round_key";
+    // TODO: Execute aes_round, assert its result, and preserve the key.
+    // Question: What does allocating state and key separately assume?
+    return ();
+};
+
+// TODO: Supply the four verified stage overrides and use unint_z3 to
+// abstract the upstream AES stages. All overrides must be PROVED.
+// Keep the layout adapters interpreted.
+// Keep state and key symbolic; the examples below are separate checks.
+round_theorem <- llvm_verify m "aes_round" [] true round_setup z3;
+
+prove_print z3 {{ flatStateRoundTrip }};
+prove_print z3 {{ aesStateRoundTrip }};
+prove_print z3 {{ stagesExample }};
+prove_print z3 {{ roundExample }};
+print "AES regular round: all seven C <-> Cryptol proofs passed.";

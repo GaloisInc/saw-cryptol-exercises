@@ -1,0 +1,74 @@
+// Verify Rust MIR against the same Cryptol specification as the C example.
+import "../speck_sol/Speck128_256.cry" as CrySpeck;
+RustSpeck <- mir_load_module "Speck128_256.linked-mir.json";
+
+let keyAlloc = mir_array 4 mir_u64;
+let dataAlloc = mir_array 2 mir_u64;
+let expAlloc = mir_array 34 mir_u64;
+
+let freshRefTo myType name = do {
+    x <- mir_fresh_var name myType;
+    p <- mir_alloc myType;
+    mir_points_to p (mir_term x);
+    return (x, p);
+};
+
+let freshMutRefTo myType name = do {
+    x <- mir_fresh_var name myType;
+    p <- mir_alloc_mut myType;
+    mir_points_to p (mir_term x);
+    return (x, p);
+};
+
+let round_setup = do {
+    k <- mir_fresh_var "round_key" mir_u64;
+    (pt, pt_ref) <- freshMutRefTo dataAlloc "plaintext";
+    mir_execute_func [mir_term k, pt_ref];
+    mir_points_to pt_ref (mir_term {{ CrySpeck::R k pt }});
+};
+
+round_theorem <- mir_verify RustSpeck "speck128_256::speck_round"
+    [] true round_setup z3;
+
+let key_expansion_setup = do {
+    (key, key_ref) <- freshRefTo keyAlloc "key";
+    // Scratch space has arbitrary initial contents.
+    (_, exp_ref) <- freshMutRefTo expAlloc "scratch";
+    mir_execute_func [key_ref, exp_ref];
+    mir_points_to exp_ref (mir_term {{ CrySpeck::keySchedule key }});
+};
+
+key_expansion_theorem <- mir_verify RustSpeck "speck128_256::key_expansion"
+    [] true key_expansion_setup z3;
+
+let encrypt_setup = do {
+    (key, key_ref) <- freshRefTo keyAlloc "key";
+    (pt, pt_ref) <- freshMutRefTo dataAlloc "plaintext";
+    (_, exp_ref) <- freshMutRefTo expAlloc "scratch";
+    mir_execute_func [key_ref, pt_ref, exp_ref];
+    mir_points_to exp_ref (mir_term {{ CrySpeck::keySchedule key }});
+    // Like C encrypt, this API takes key words least significant first.
+    mir_points_to pt_ref (mir_term {{
+        split `{2} (CrySpeck::encrypt (join (reverse key)) (join pt))
+    }});
+};
+
+// Abstract only functions already proved above, keeping the 34-round
+// encryption proof about composition and the order of the round keys.
+encrypt_theorem <- mir_verify RustSpeck "speck128_256::encrypt"
+    [round_theorem, key_expansion_theorem] true encrypt_setup
+    (unint_z3 ["R", "keySchedule"]);
+
+let encrypt_r_setup = do {
+    (key, key_ref) <- freshRefTo keyAlloc "key";
+    (pt, pt_ref) <- freshMutRefTo dataAlloc "plaintext";
+    mir_execute_func [key_ref, pt_ref];
+    mir_points_to pt_ref (mir_term {{
+        split `{2} (CrySpeck::encrypt (join key) (join pt))
+    }});
+};
+
+encrypt_r_theorem <- mir_verify RustSpeck "speck128_256::encrypt_r"
+    [encrypt_theorem] true encrypt_r_setup (unint_z3 ["encrypt"]);
+
+print "Rust MIR SPECK128/256 encryption is equivalent to the Cryptol specification.";

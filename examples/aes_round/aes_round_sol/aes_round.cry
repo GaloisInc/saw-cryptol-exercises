@@ -1,0 +1,72 @@
+module AESRound where
+
+import Primitive::Symmetric::Cipher::Block::AES::Instantiations::AES128 as AES
+import Common::GF28 as GF28
+
+type Byte = GF28::GF28
+type State = [16]Byte
+
+// Only adapt representations here. All AES transformations come from
+// the pinned GaloisInc/cryptol-specs submodule.
+toState : State -> AES::State
+toState state = AES::msgToState (join state)
+
+fromState : AES::State -> State
+fromState state = split (AES::stateToMsg state)
+
+property flatStateRoundTrip state = fromState (toState state) == state
+property aesStateRoundTrip state = toState (fromState state) == state
+
+xtime : Byte -> Byte
+xtime x = GF28::mult 0x02 x
+
+subByte : Byte -> Byte
+subByte x = AES::SBox x
+
+subBytes : State -> State
+subBytes state = fromState (AES::SubBytes (toState state))
+
+shiftRows : State -> State
+shiftRows state = fromState (AES::ShiftRows (toState state))
+
+mixColumns : State -> State
+mixColumns state = fromState (AES::MixColumns (toState state))
+
+addRoundKey : State -> State -> State
+addRoundKey state roundKey =
+    fromState (AES::AddRoundKey (toState roundKey) (toState state))
+
+// The regular-round transform used inside the upstream cipher function.
+// The upstream module keeps that transform local to cipher, so compose
+// its exported stages directly, in its native State representation.
+aesRound : State -> State -> State
+aesRound state roundKey = fromState
+    (AES::AddRoundKey (toState roundKey)
+        (AES::MixColumns (AES::ShiftRows (AES::SubBytes (toState state)))))
+
+// FIPS 197 (2001), Appendix B: first regular round, column-major order.
+exampleInput : State
+exampleInput = split (0x193de3bea0f4e22b9ac68d2ae9f84808 : [128])
+
+exampleKey : State
+exampleKey = split (0xa0fafe1788542cb123a339392a6c7605 : [128])
+
+exampleSubBytes : State
+exampleSubBytes = split (0xd42711aee0bf98f1b8b45de51e415230 : [128])
+
+exampleShiftRows : State
+exampleShiftRows = split (0xd4bf5d30e0b452aeb84111f11e2798e5 : [128])
+
+exampleMixColumns : State
+exampleMixColumns = split (0x046681e5e0cb199a48f8d37a2806264c : [128])
+
+exampleOutput : State
+exampleOutput = split (0xa49c7ff2689f352b6b5bea43026a5049 : [128])
+
+property stagesExample =
+    (subBytes exampleInput == exampleSubBytes) &&
+    (shiftRows exampleSubBytes == exampleShiftRows) &&
+    (mixColumns exampleShiftRows == exampleMixColumns) &&
+    (addRoundKey exampleMixColumns exampleKey == exampleOutput)
+
+property roundExample = aesRound exampleInput exampleKey == exampleOutput

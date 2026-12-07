@@ -1,0 +1,9 @@
+[package]
+name = "speck128-256"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "speck128_256"
+path = "Speck128_256.rs"

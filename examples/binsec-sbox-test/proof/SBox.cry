@@ -1,0 +1,6 @@
+module SBox where
+
+import Primitive::Symmetric::Cipher::Block::AES::Instantiations::AES128 as AES
+
+reference : [8] -> [8]
+reference input = AES::SBox input

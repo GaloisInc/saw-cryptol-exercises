@@ -1,0 +1,11 @@
+{
+  "upstream": "GaloisInc/cryptol-specs",
+  "commit": "9740d622ba892f05f9840b4dca20b7a98b484b9d",
+  "scope": "Unmodified AES128 instantiation and its complete import closure",
+  "sha256": {
+    "LICENSE": "0c33f41483b634afccdf91a085aa3faf0ae8c53fd43ed3a9bef599dc9e0fd7d8",
+    "Common/GF28.cry": "edfc6a97028b93fbd8201119db1b72944ac5fe57127991c0c2f1f83d53663cf0",
+    "Primitive/Symmetric/Cipher/Block/AES/Specification.cry": "1982808613be3da66c7a883ebd9bf286fb92b6d6a52022f14f885edad16fb7bb",
+    "Primitive/Symmetric/Cipher/Block/AES/Instantiations/AES128.cry": "c1836655f5421445161517644695053216f30aae36b5b0ffcdf25f2127ae092f"
+  }
+}

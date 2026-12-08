@@ -1,0 +1,29 @@
+import "SBox.cry";
+
+m <- llvm_load_module "../build/sbox.bc";
+
+let against_reference = do {
+    input <- llvm_fresh_var "input" (llvm_int 8);
+    llvm_execute_func [llvm_term input];
+    llvm_return (llvm_term {{ reference input }});
+};
+
+print "Proving sbox_table equals cryptol-specs for every input byte.";
+table_proof <- llvm_verify m "sbox_table" [] false against_reference z3;
+
+print "Proving sbox_ct equals cryptol-specs for every input byte.";
+ct_proof <- llvm_verify m "sbox_ct" [] false against_reference z3;
+
+let equivalent = do {
+    input <- llvm_fresh_var "input" (llvm_int 8);
+    llvm_execute_func [llvm_term input];
+    // The C wrapper computes (sbox_ct(input) == sbox_table(input)).
+    // C encodes true as 1; this is the postcondition SAW must prove.
+    llvm_return (llvm_term {{ 1 : [8] }});
+};
+
+print "Proving sbox_ct and sbox_table are equivalent using the proved contracts.";
+equivalence_proof <- llvm_verify m "sbox_equivalent" [table_proof, ct_proof]
+    false equivalent z3;
+
+print "All three functional proofs succeeded.";

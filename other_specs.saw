@@ -1,0 +1,55 @@
+// Specifications for SIMON 32/64 subfunctions.
+//
+// This script is included after helpers.saw.  The named declarations from
+// helpers.saw are intentionally reused here without redefinition.
+
+let S_spec i = do {
+  x <- llvm_fresh_var "x" uint16_t;
+  llvm_execute_func [llvm_term x, llvm_term {{ `i: [8] }}];
+  llvm_return (llvm_term {{ CrySimon32_64::S `{i} x }});
+};
+
+let S_Inv_spec i = do {
+  x <- llvm_fresh_var "x" uint16_t;
+  llvm_execute_func [llvm_term x, llvm_term {{ `i: [8] }}];
+  llvm_return (llvm_term {{ CrySimon32_64::S_Inv `{i} x }});
+};
+
+let f_spec = do {
+  x <- llvm_fresh_var "x" uint16_t;
+  llvm_execute_func [llvm_term x];
+  llvm_return (llvm_term {{ CrySimon32_64::f x }});
+};
+
+let R_spec = do {
+  (state, state_ptr) <- fresh_ptr_to block_alloc "state";
+  k <- llvm_fresh_var "k" uint16_t;
+
+  llvm_execute_func [llvm_term k, state_ptr];
+  llvm_points_to state_ptr (llvm_term {{ CrySimon32_64::R k state }});
+};
+
+let R_Inv_spec = do {
+  (state, state_ptr) <- fresh_ptr_to block_alloc "state";
+  k <- llvm_fresh_var "k" uint16_t;
+
+  llvm_execute_func [llvm_term k, state_ptr];
+  llvm_points_to state_ptr (llvm_term {{ CrySimon32_64::R_Inv k state }});
+};
+
+let IS_Inv_spec = do {
+  x <- llvm_fresh_var "x" uint16_t;
+  llvm_execute_func [llvm_term x];
+  llvm_return (llvm_term {{ CrySimon32_64::IS_Inv x }});
+};
+
+let keySchedule_spec = do {
+  (key, key_ptr) <- fresh_ptr_to key_alloc "key";
+  round_keys_ptr <- llvm_alloc round_keys_alloc;
+
+  llvm_execute_func [key_ptr, round_keys_ptr];
+
+  llvm_points_to key_ptr (llvm_term key);
+  llvm_points_to round_keys_ptr
+    (llvm_term {{ CrySimon32_64::keySchedule key }});
+};

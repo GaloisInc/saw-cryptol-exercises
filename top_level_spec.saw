@@ -1,0 +1,50 @@
+// Top-level functional-equivalence specifications for SIMON 32/64.
+//
+// Expected C ABI:
+//
+//   void encrypt(const uint16_t key[4], uint16_t block[2]);
+//   void decrypt(const uint16_t key[4], uint16_t block[2]);
+//
+// `block` is updated in place.  Each C uint16_t element represents the
+// corresponding Cryptol [16] word directly.  Thus, for a C array `xs`,
+// `join xs` is the Cryptol bitvector supplied to the specification.
+//
+// This file deliberately contains contracts only.  It is included by
+// top_level_proof.saw after helpers.saw, which supplies the Cryptol import,
+// type aliases, and fresh_ptr_to helper.
+
+// Contract for:
+//   void encrypt(const uint16_t key[4], uint16_t block[2]);
+//
+// The initial key and plaintext block are arbitrary.  The function must
+// preserve `key` and replace `block` with the Cryptol encryption result.
+let encrypt_spec = do {
+  (key, key_ptr) <- fresh_ptr_to key_alloc "key";
+  (plaintext, block_ptr) <- fresh_ptr_to block_alloc "plaintext";
+
+  llvm_execute_func [key_ptr, block_ptr];
+
+  llvm_points_to key_ptr (llvm_term key);
+  llvm_points_to block_ptr
+    (llvm_term {{
+      split `{2} (CrySimon32_64::encrypt (join key) (join plaintext))
+    }});
+};
+
+// Contract for:
+//   void decrypt(const uint16_t key[4], uint16_t block[2]);
+//
+// The initial key and ciphertext block are arbitrary.  The function must
+// preserve `key` and replace `block` with the Cryptol decryption result.
+let decrypt_spec = do {
+  (key, key_ptr) <- fresh_ptr_to key_alloc "key";
+  (ciphertext, block_ptr) <- fresh_ptr_to block_alloc "ciphertext";
+
+  llvm_execute_func [key_ptr, block_ptr];
+
+  llvm_points_to key_ptr (llvm_term key);
+  llvm_points_to block_ptr
+    (llvm_term {{
+      split `{2} (CrySimon32_64::decrypt (join key) (join ciphertext))
+    }});
+};

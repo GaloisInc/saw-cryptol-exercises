@@ -1,0 +1,15 @@
+// Top-level proofs for SIMON 32/64.
+//
+// The included subfunction proof script establishes the override theorems
+// before the approved top-level contracts are verified.
+
+include "other_proofs.saw";
+include "top_level_spec.saw";
+
+encrypt_theorem <- llvm_verify Simon32_64 "encrypt"
+  [R_theorem, keySchedule_theorem]
+  true encrypt_spec (unint_z3 ["R", "keySchedule"]);
+
+decrypt_theorem <- llvm_verify Simon32_64 "decrypt"
+  [R_Inv_theorem, keySchedule_theorem]
+  true decrypt_spec (unint_z3 ["R_Inv", "keySchedule"]);
